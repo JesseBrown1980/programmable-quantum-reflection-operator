@@ -1,0 +1,18 @@
+name: 27 photon residual ring
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  exact:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact photon ring reference
+        run: |
+          set -euo pipefail
+          python3 -I -X utf8 machines/photon_residual_ring.py | tee /tmp/ring.hbp
+          grep -Fx 'RING|DP_sizes=9|normalization=PASS|mean_double_stations=27/4' /tmp/ring.hbp
+          grep -Fx 'GLOBAL|n=27|bright=1/4503599627370496|dark=0|dephased=1/9007199254740992|PASS' /tmp/ring.hbp
+          sha256sum /tmp/ring.hbp
