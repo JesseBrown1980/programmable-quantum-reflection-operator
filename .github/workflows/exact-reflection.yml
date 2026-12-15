@@ -1,0 +1,22 @@
+name: Exact reflection and photon reference
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  exact:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Authenticate original mirror and rerun both machines
+        run: |
+          set -euo pipefail
+          cat results/amplitudes/part-*.txt > /tmp/original_amplitudes.txt
+          printf '%s\n' '3fca4abf37666aeadd2dffb34cc8a1640ef2fc9a4a7ba7aa6c98bd0fac312235  machines/digital_mirror.py' '8c45a7b9357e2b8e050593069439082543abc1e7f6e92267716f56c3f2679fb3  machines/three_box_gauge.py' 'c792064d990fc5c0b615f4a1e2c188454c3a38edc66d57f058ef3f428943e640  results/digital_mirror_receipt.txt' 'd7ff227bd0aa4aa2963b161ce73cddffde62d1b4c9dc238cd51836852b3cfea1  /tmp/original_amplitudes.txt' '2f1a80f721830c2226b0e673cb3199ebcf2f3375b5bcebc6b313569043e33e8c  machines/photon_reference.py' 'bdb25c799428f53f901fe29d640c3572239a4bdd8145d44e00c1309f7f5e0762  results/photon_reference_receipt.txt' | sha256sum -c -
+          (cd machines && python3 -I -X utf8 -c 'import sys; sys.path.insert(0,"."); import digital_mirror') > /tmp/mirror.txt
+          cmp /tmp/mirror.txt results/digital_mirror_receipt.txt
+          cmp /tmp/original_amplitudes.txt machines/digital_mirror_amplitudes.txt
+          python3 -I -X utf8 machines/photon_reference.py > /tmp/photon.txt
+          cmp /tmp/photon.txt results/photon_reference_receipt.txt
+          echo 'REFLECTION_AND_PHOTON_REFERENCE|PASS'
