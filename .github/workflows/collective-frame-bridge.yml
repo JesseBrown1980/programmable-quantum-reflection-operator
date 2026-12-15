@@ -1,0 +1,26 @@
+name: Collective frame bridge
+on: [pull_request, push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  exact:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Replay two mirrors, quantum metatags and smooth kernel
+        run: |
+          set -euo pipefail
+          cd machines
+          python3 -B double_mirror.py > double_mirror_receipt.txt
+          python3 -B collective_bridge.py > collective_bridge_receipt.txt
+          python3 -B smooth_kernel.py > smooth_kernel_receipt.txt
+          printf '%s\n' 'ff44759340e81ca2f7e2c5cf7277fef92c55bcd6c8b8f31b72d12ee6479dfae0  double_mirror_receipt.txt' '2885a7d4ac4d7e23ce5122859506cacc40ab50a268985e7231471f2f454f04c8  double_mirror_rows.txt' 'dc5cadb56b5b70a3ef91e785564c682b35546e7656b7305602521f596724687d  collective_bridge_receipt.txt' '6214c4d22fef39e3350a1d9e15e863e7011fa62de12c82b4a43a607db9de4cfe  collective_events.hbp' '19f057c70c897122443174ea83a73d9a0cd5c2c2863966294131de16a41f29d5  smooth_kernel_receipt.txt' | sha256sum -c -
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: collective-frame-evidence
+          path: |
+            machines/*receipt.txt
+            machines/double_mirror_rows.txt
+            machines/collective_events.hbp
